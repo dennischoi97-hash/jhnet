@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>회선 재배선 — JH-NET MODULE 04</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0C0A06;--panel:#15110A;--panel2:#1C160C;--amber:#FFB000;--ab:#FFD866;--hot:#FFF3D6;--dim:#8C6D2A;--dm2:#5C4718;--alert:#FF6B4A;--line:rgba(255,176,0,.18);--glow:0 0 7px rgba(255,176,0,.45)}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--amber);font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.5;overflow:hidden;user-select:none}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55))}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:3;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.2) 0 1px,transparent 1px 3px)}
+#app{position:relative;z-index:1;max-width:430px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;border-left:1px solid var(--line);border-right:1px solid var(--line);background:#0D0B07}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.06em;color:var(--dim);flex-shrink:0}
+.hl{color:var(--amber)}
+header a,header button{background:none;border:1px solid var(--line);color:var(--dim);font:inherit;font-size:12px;padding:3px 9px;cursor:pointer;text-decoration:none}
+header a:hover,header button:hover{color:var(--amber);border-color:var(--amber)}
+.glow{text-shadow:var(--glow)}
+.screen{display:none;flex-direction:column;flex:1;min-height:0}
+.screen.on{display:flex}
+.overlay{position:absolute;inset:0;z-index:5;display:none;background:rgba(8,6,3,.88);align-items:center;justify-content:center;padding:24px}
+.overlay.on{display:flex}
+.pnl{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--amber);padding:26px 22px;text-align:center;box-shadow:0 0 26px rgba(255,176,0,.14)}
+.r-head{font-size:24px;font-weight:700;letter-spacing:.06em;color:var(--ab);text-shadow:var(--glow);margin-bottom:4px}
+.r-sub{font-size:12px;color:var(--dim);margin-bottom:16px}
+.r-stats{font-size:13px;line-height:2;margin-bottom:8px}
+.r-stats .k{color:var(--dim)}
+.btns{display:flex;gap:10px;margin-top:14px}
+.btns button{flex:1;font:inherit;font-size:14px;padding:11px 0;cursor:pointer;background:none;border:1px solid var(--line);color:var(--amber)}
+.btns .pri{background:var(--amber);color:var(--bg);border-color:var(--amber);font-weight:700}
+.btns button:hover{border-color:var(--amber)}
+.menu-body{flex:1;overflow-y:auto;padding:24px 20px}
+.eyebrow{font-size:11px;letter-spacing:.28em;color:var(--dim);margin-bottom:8px}
+h1{font-size:26px;font-weight:700;color:var(--ab);line-height:1.2}
+.sub{font-size:12px;color:var(--dim);margin:8px 0 20px;line-height:1.7}
+.lv-list{display:flex;flex-direction:column;gap:10px}
+.lv{text-align:left;background:var(--panel);border:1px solid var(--line);padding:12px 14px;cursor:pointer;font:inherit;color:var(--amber);display:flex;justify-content:space-between;align-items:center}
+.lv:hover{border-color:var(--amber);background:var(--panel2)}
+.lv .nm{font-weight:600}
+.lv .mt{font-size:12px;color:var(--dim)}
+/* board */
+#boardWrap{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:10px}
+#board{display:grid;gap:2px;background:rgba(255,176,0,.06);padding:4px}
+.tile{width:var(--ts);height:var(--ts);background:var(--panel);border:1px solid var(--line);cursor:pointer;padding:0;color:var(--dm2);transition:color .15s}
+.tile svg{width:100%;height:100%;display:block}
+.tile.lit{color:var(--amber);filter:drop-shadow(0 0 4px rgba(255,176,0,.45))}
+.tile.srv{border-color:var(--amber)}
+#status{flex-shrink:0;border-top:1px solid var(--line);padding:9px 14px;font-size:12px;color:var(--dim);display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section id="menu" class="screen on">
+    <header>
+      <a href="index.html">◂ HQ</a>
+      <span>MODULE <span class="hl">04</span></span>
+      <span>JH-NET</span>
+    </header>
+    <div class="menu-body">
+      <div class="eyebrow">NETWORK SABOTAGE</div>
+      <h1 class="glow">회선 재배선</h1>
+      <div class="sub">
+        누군가 회선을 뒤틀어 놓았다.<br>
+        타일을 탭하면 시계 방향으로 90° 회전한다.<br>
+        모든 단말이 중앙 서버(◎)에 연결되고, 끊긴 회선이 하나도 없으면 복구 완료.
+      </div>
+      <div class="lv-list" id="lvList"></div>
+    </div>
+  </section>
+
+  <section id="game" class="screen">
+    <header>
+      <button id="btnExit">◂ 목록</button>
+      <span id="hudName" class="hl"></span>
+      <span>MOV <span id="hudMov" class="hl">0</span></span>
+    </header>
+    <div id="boardWrap"><div id="board"></div></div>
+    <div id="status">
+      <span>연결 <span id="hudLit" class="hl">0/0</span></span>
+      <span>기준 <span id="hudPar" class="hl">0</span>회</span>
+    </div>
+  </section>
+
+  <div class="overlay" id="winOv">
+    <div class="pnl">
+      <div class="r-head">ONLINE</div>
+      <div class="r-sub">전 노드 연결 복구 완료</div>
+      <div class="r-stats" id="rStats"></div>
+      <div class="btns">
+        <button id="btnList">목록</button>
+        <button id="btnNext" class="pri">새 회선망</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+(function(){
+'use strict';
+const DIFFS=[
+ {name:'지부 회선',n:4},
+ {name:'권역 회선',n:5},
+ {name:'본선 회선',n:6},
+];
+// bit: 1=N 2=E 4=S 8=W
+const DIRS=[[-1,0,1,4],[0,1,2,8],[1,0,4,1],[0,-1,8,2]]; // dr,dc,bit,opp
+const $=s=>document.querySelector(s);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$('#'+id).classList.add('on');}
+const rot1=b=>((b<<1)&15)|(b>>3);
+const rotk=(b,k)=>{for(let i=0;i<k;i++)b=rot1(b);return b;};
+
+/*GEN-START*/
+function gen(n){
+ // randomized DFS spanning tree
+ const orig=Array.from({length:n},()=>Array(n).fill(0));
+ const vis=Array.from({length:n},()=>Array(n).fill(false));
+ const sr=Math.floor(n/2),sc=Math.floor(n/2);
+ const stack=[[sr,sc]];vis[sr][sc]=true;
+ while(stack.length){
+  const[r,c]=stack[stack.length-1];
+  const opts=DIRS.filter(([dr,dc])=>{
+   const rr=r+dr,cc=c+dc;
+   return rr>=0&&rr<n&&cc>=0&&cc<n&&!vis[rr][cc];
+  });
+  if(!opts.length){stack.pop();continue;}
+  const[dr,dc,bit,opp]=opts[Math.floor(Math.random()*opts.length)];
+  const rr=r+dr,cc=c+dc;
+  orig[r][c]|=bit;orig[rr][cc]|=opp;
+  vis[rr][cc]=true;stack.push([rr,cc]);
+ }
+ // scramble
+ let cur,par;
+ do{
+  cur=orig.map(row=>row.map(b=>rotk(b,Math.floor(Math.random()*4))));
+  par=0;
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+   let k=0;while(k<4&&rotk(cur[r][c],k)!==orig[r][c])k++;
+   par+=k%4===3?1:k; // 3 CW == could be done other way but count CW taps
+  }
+ }while(par===0);
+ return {orig,cur,par,sr,sc};
+}
+function litSet(cur,n,sr,sc){
+ const lit=Array.from({length:n},()=>Array(n).fill(false));
+ lit[sr][sc]=true;
+ const q=[[sr,sc]];
+ while(q.length){
+  const[r,c]=q.pop();
+  for(const[dr,dc,bit,opp]of DIRS){
+   const rr=r+dr,cc=c+dc;
+   if(rr<0||rr>=n||cc<0||cc>=n||lit[rr][cc])continue;
+   if((cur[r][c]&bit)&&(cur[rr][cc]&opp)){lit[rr][cc]=true;q.push([rr,cc]);}
+  }
+ }
+ return lit;
+}
+function solved(cur,n,sr,sc){
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)
+  for(const[dr,dc,bit,opp]of DIRS){
+   if(!(cur[r][c]&bit))continue;
+   const rr=r+dr,cc=c+dc;
+   if(rr<0||rr>=n||cc<0||cc>=n)return false;
+   if(!(cur[rr][cc]&opp))return false;
+  }
+ const lit=litSet(cur,n,sr,sc);
+ for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(!lit[r][c])return false;
+ return true;
+}
+/*GEN-END*/
+
+let G=null;
+
+function renderMenu(){
+ const list=$('#lvList');list.innerHTML='';
+ DIFFS.forEach((d,i)=>{
+  const b=el('button','lv');
+  const left=el('div');
+  left.appendChild(el('div','nm',d.name));
+  left.appendChild(el('div','mt',d.n+'×'+d.n+' 노드'));
+  b.appendChild(left);
+  b.addEventListener('click',()=>start(i));
+  list.appendChild(b);
+ });
+}
+
+function start(i){
+ const d=DIFFS[i];
+ const p=gen(d.n);
+ G={i,n:d.n,cur:p.cur,sr:p.sr,sc:p.sc,par:p.par,mov:0,done:false};
+ $('#hudName').textContent=d.name;
+ $('#hudMov').textContent='0';
+ $('#hudPar').textContent=String(G.par);
+ buildBoard();
+ refresh();
+ show('game');
+}
+
+function tileSVG(bits,isSrv){
+ const L=[];
+ const c=50;
+ if(bits&1)L.push('M50 50L50 0');
+ if(bits&2)L.push('M50 50L100 50');
+ if(bits&4)L.push('M50 50L50 100');
+ if(bits&8)L.push('M50 50L0 50');
+ const pop=[1,2,4,8].filter(b=>bits&b).length;
+ let core;
+ if(isSrv)core='<circle cx="50" cy="50" r="16" fill="none" stroke="currentColor" stroke-width="7"/><circle cx="50" cy="50" r="5" fill="currentColor"/>';
+ else if(pop===1)core='<rect x="34" y="34" width="32" height="32" fill="none" stroke="currentColor" stroke-width="7"/>';
+ else core='<circle cx="50" cy="50" r="6" fill="currentColor"/>';
+ return '<svg viewBox="0 0 100 100"><path d="'+L.join('')+'" stroke="currentColor" stroke-width="9" fill="none" stroke-linecap="round"/>'+core+'</svg>';
+}
+
+function buildBoard(){
+ const b=$('#board');b.innerHTML='';
+ const ts=G.n>=6?58:G.n>=5?68:80;
+ b.style.setProperty('--ts',ts+'px');
+ b.style.gridTemplateColumns='repeat('+G.n+','+ts+'px)';
+ for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++){
+  const t=el('button','tile');
+  t.dataset.r=r;t.dataset.c=c;
+  if(r===G.sr&&c===G.sc)t.classList.add('srv');
+  t.addEventListener('click',()=>tap(r,c,t));
+  b.appendChild(t);
+ }
+}
+
+function tap(r,c,t){
+ if(G.done)return;
+ G.cur[r][c]=rot1(G.cur[r][c]);
+ G.mov++;
+ $('#hudMov').textContent=String(G.mov);
+ refresh();
+ if(solved(G.cur,G.n,G.sr,G.sc))win();
+}
+
+function refresh(){
+ const lit=litSet(G.cur,G.n,G.sr,G.sc);
+ let k=0;
+ document.querySelectorAll('.tile').forEach(t=>{
+  const r=+t.dataset.r,c=+t.dataset.c;
+  t.innerHTML=tileSVG(G.cur[r][c],r===G.sr&&c===G.sc);
+  t.classList.toggle('lit',lit[r][c]);
+  if(lit[r][c])k++;
+ });
+ $('#hudLit').textContent=k+'/'+(G.n*G.n);
+}
+
+function win(){
+ G.done=true;
+ setTimeout(()=>{
+  $('#rStats').innerHTML=
+   '<span class="k">회전</span> '+G.mov+'회 / 기준 '+G.par+'회';
+  $('#winOv').classList.add('on');
+ },500);
+}
+
+$('#btnExit').addEventListener('click',()=>{renderMenu();show('menu');});
+$('#btnList').addEventListener('click',()=>{$('#winOv').classList.remove('on');renderMenu();show('menu');});
+$('#btnNext').addEventListener('click',()=>{$('#winOv').classList.remove('on');start(G.i);});
+
+renderMenu();
+})();
+</script>
+</body>
+</html>

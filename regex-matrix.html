@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>패턴 매트릭스 — JH-NET MODULE 06</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0C0A06;--panel:#15110A;--panel2:#1C160C;--amber:#FFB000;--ab:#FFD866;--hot:#FFF3D6;--dim:#8C6D2A;--dm2:#5C4718;--alert:#FF6B4A;--line:rgba(255,176,0,.18);--glow:0 0 7px rgba(255,176,0,.45)}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--amber);font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.5;overflow:hidden;user-select:none}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55))}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:3;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.2) 0 1px,transparent 1px 3px)}
+#app{position:relative;z-index:1;max-width:430px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;border-left:1px solid var(--line);border-right:1px solid var(--line);background:#0D0B07}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.06em;color:var(--dim);flex-shrink:0}
+.hl{color:var(--amber)}
+header a,header button{background:none;border:1px solid var(--line);color:var(--dim);font:inherit;font-size:12px;padding:3px 9px;cursor:pointer;text-decoration:none}
+header a:hover,header button:hover{color:var(--amber);border-color:var(--amber)}
+.glow{text-shadow:var(--glow)}
+.screen{display:none;flex-direction:column;flex:1;min-height:0}
+.screen.on{display:flex}
+.overlay{position:absolute;inset:0;z-index:5;display:none;background:rgba(8,6,3,.88);align-items:center;justify-content:center;padding:24px}
+.overlay.on{display:flex}
+.pnl{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--amber);padding:26px 22px;text-align:center;box-shadow:0 0 26px rgba(255,176,0,.14)}
+.r-head{font-size:24px;font-weight:700;letter-spacing:.06em;color:var(--ab);text-shadow:var(--glow);margin-bottom:4px}
+.r-sub{font-size:12px;color:var(--dim);margin-bottom:16px}
+.r-stats{font-size:13px;line-height:2;margin-bottom:8px}
+.r-stats .k{color:var(--dim)}
+.btns{display:flex;gap:10px;margin-top:14px}
+.btns button{flex:1;font:inherit;font-size:14px;padding:11px 0;cursor:pointer;background:none;border:1px solid var(--line);color:var(--amber)}
+.btns .pri{background:var(--amber);color:var(--bg);border-color:var(--amber);font-weight:700}
+.btns button:hover{border-color:var(--amber)}
+.menu-body{flex:1;overflow-y:auto;padding:24px 20px}
+.eyebrow{font-size:11px;letter-spacing:.28em;color:var(--dim);margin-bottom:8px}
+h1{font-size:26px;font-weight:700;color:var(--ab);line-height:1.2}
+.sub{font-size:12px;color:var(--dim);margin:8px 0 20px;line-height:1.7}
+.lv-list{display:flex;flex-direction:column;gap:10px}
+.lv{text-align:left;background:var(--panel);border:1px solid var(--line);padding:12px 14px;cursor:pointer;font:inherit;color:var(--amber);display:flex;justify-content:space-between;align-items:center}
+.lv:hover{border-color:var(--amber);background:var(--panel2)}
+.lv .nm{font-weight:600}
+.lv .mt{font-size:12px;color:var(--dim)}
+.lv .bs{font-size:12px;color:var(--ab)}
+.lv .bs.none{color:var(--dm2)}
+/* board */
+#boardWrap{flex:1;min-height:0;overflow:auto;padding:8px 12px 16px;display:flex;justify-content:center;align-items:flex-start}
+#grid{display:grid;gap:4px;margin-top:4px}
+.collab{position:relative;height:92px}
+.collab span{position:absolute;bottom:2px;left:55%;transform:rotate(-58deg);transform-origin:left bottom;white-space:nowrap;font-size:11px;color:var(--amber);transition:color .15s}
+.rowlab{display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-size:11px;color:var(--amber);white-space:nowrap;transition:color .15s}
+.collab.ok span,.rowlab.ok{color:var(--ab);text-shadow:var(--glow)}
+.collab.bad span,.rowlab.bad{color:var(--alert)}
+input.cell{
+ width:var(--cs);height:var(--cs);background:var(--panel);border:1px solid var(--line);
+ color:var(--hot);font:inherit;font-size:calc(var(--cs)*.45);font-weight:600;
+ text-align:center;text-transform:uppercase;caret-color:var(--amber);
+ border-radius:0;-webkit-appearance:none;
+}
+input.cell:focus{outline:none;border-color:var(--amber);box-shadow:0 0 6px rgba(255,176,0,.3)}
+#hint{flex-shrink:0;border-top:1px solid var(--line);padding:9px 14px;font-size:11px;color:var(--dm2);text-align:center}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section id="menu" class="screen on">
+    <header>
+      <a href="index.html">◂ HQ</a>
+      <span>MODULE <span class="hl">06</span></span>
+      <span>JH-NET</span>
+    </header>
+    <div class="menu-body">
+      <div class="eyebrow">PATTERN AUTHENTICATION</div>
+      <h1 class="glow">패턴 매트릭스</h1>
+      <div class="sub">
+        모든 행과 열에는 정규식 잠금이 걸려 있다.<br>
+        각 행을 가로로 읽은 문자열과 각 열을 세로로 읽은 문자열이<br>
+        해당 정규식에 전부 일치하도록 칸을 채워라.
+      </div>
+      <div class="lv-list" id="lvList"></div>
+    </div>
+  </section>
+
+  <section id="game" class="screen">
+    <header>
+      <button id="btnExit">◂ 목록</button>
+      <span id="hudName" class="hl"></span>
+      <span id="hudTime">00:00</span>
+    </header>
+    <div id="boardWrap"><div id="grid"></div></div>
+    <div id="hint">일치한 잠금은 밝게, 틀린 잠금은 붉게 표시된다</div>
+  </section>
+
+  <div class="overlay" id="winOv">
+    <div class="pnl">
+      <div class="r-head">AUTHENTICATED</div>
+      <div class="r-sub">전 패턴 잠금 해제</div>
+      <div class="r-stats" id="rStats"></div>
+      <div class="btns">
+        <button id="btnList">목록</button>
+        <button id="btnNext" class="pri">다음 매트릭스</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+(function(){
+'use strict';
+const LEVELS=[
+ {name:'키 1',rows:['O.','.O'],cols:['[OK]{2}','K[QO]']},
+ {name:'키 2',rows:['N[OP]','(ON|NO)'],cols:['[MN]O','O[NM]']},
+ {name:'키 3',rows:['C[AO]T','A[RST]E','T.N'],cols:['[BC]AT','A(RE|XE)','TE[NM]']},
+ {name:'키 4',rows:['(.)B\\1','B(.)B','[AB]{3}'],cols:['A.A','B[AC]B','A(BA|AB)']},
+ {name:'키 5',rows:['DE(A|E)D','BE+F','C[O0]DE','FA(CE|DE)'],cols:['D[AB]CF','(E)\\1[O0]A','A.D[CE]','[DF]FEE']},
+ {name:'키 6',rows:['L(O)\\1P','OB[OA]E','OD+S','PE[SZ]O'],cols:['L.{2}P','O[AB]DE','(O)\\1DS','P(ES|SE)O']},
+];
+const best=Array(LEVELS.length).fill(null);
+const $=s=>document.querySelector(s);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
+const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$('#'+id).classList.add('on');}
+const full=p=>new RegExp('^(?:'+p+')$');
+
+let G=null,tick=null;
+
+function renderMenu(){
+ const list=$('#lvList');list.innerHTML='';
+ LEVELS.forEach((lv,i)=>{
+  const b=el('button','lv');
+  const left=el('div');
+  left.appendChild(el('div','nm',lv.name));
+  left.appendChild(el('div','mt',lv.rows.length+'×'+lv.cols.length+' 매트릭스'));
+  b.appendChild(left);
+  b.appendChild(el('div',best[i]?'bs':'bs none',best[i]?'해제 '+fmt(best[i]):'잠김'));
+  b.addEventListener('click',()=>start(i));
+  list.appendChild(b);
+ });
+}
+
+function start(i){
+ const lv=LEVELS[i];
+ G={i,n:lv.rows.length,m:lv.cols.length,lv,done:false,t0:Date.now()};
+ $('#hudName').textContent=lv.name;
+ build();
+ clearInterval(tick);
+ tick=setInterval(()=>{if(G&&!G.done)$('#hudTime').textContent=fmt(Date.now()-G.t0);},500);
+ $('#hudTime').textContent='00:00';
+ show('game');
+}
+
+function build(){
+ const g=$('#grid');g.innerHTML='';
+ const cs=G.m>=4?56:64;
+ g.style.setProperty('--cs',cs+'px');
+ g.style.gridTemplateColumns='auto repeat('+G.m+','+cs+'px)';
+ g.appendChild(el('div'));
+ G.lv.cols.forEach((p,c)=>{
+  const d=el('div','collab');d.dataset.c=c;
+  d.appendChild(el('span',null,p));
+  g.appendChild(d);
+ });
+ G.inputs=[];
+ for(let r=0;r<G.n;r++){
+  const lab=el('div','rowlab',G.lv.rows[r]);
+  lab.dataset.r=r;
+  g.appendChild(lab);
+  for(let c=0;c<G.m;c++){
+   const inp=document.createElement('input');
+   inp.className='cell';
+   inp.maxLength=2;
+   inp.autocomplete='off';inp.autocapitalize='characters';inp.spellcheck=false;
+   inp.dataset.r=r;inp.dataset.c=c;
+   inp.addEventListener('input',()=>onInput(inp));
+   inp.addEventListener('keydown',e=>{
+    if(e.key==='Backspace'&&!inp.value){
+     const prev=G.inputs[r*G.m+c-1];
+     if(prev){prev.focus();prev.value='';evaluate();}
+    }
+   });
+   inp.addEventListener('focus',()=>inp.select());
+   G.inputs.push(inp);
+   g.appendChild(inp);
+  }
+ }
+}
+
+function onInput(inp){
+ const v=inp.value.replace(/\s/g,'');
+ inp.value=v?v[v.length-1].toUpperCase():'';
+ if(inp.value){
+  const idx=G.inputs.indexOf(inp);
+  const next=G.inputs[idx+1];
+  if(next)next.focus();
+ }
+ evaluate();
+}
+
+function lineStr(cells){
+ let s='';
+ for(const c of cells){if(!c.value)return null;s+=c.value;}
+ return s;
+}
+
+function evaluate(){
+ if(G.done)return;
+ let win=true;
+ for(let r=0;r<G.n;r++){
+  const cells=G.inputs.slice(r*G.m,(r+1)*G.m);
+  const s=lineStr(cells);
+  const lab=document.querySelector('.rowlab[data-r="'+r+'"]');
+  lab.classList.remove('ok','bad');
+  if(s===null)win=false;
+  else if(full(G.lv.rows[r]).test(s))lab.classList.add('ok');
+  else{lab.classList.add('bad');win=false;}
+ }
+ for(let c=0;c<G.m;c++){
+  const cells=[];for(let r=0;r<G.n;r++)cells.push(G.inputs[r*G.m+c]);
+  const s=lineStr(cells);
+  const lab=document.querySelector('.collab[data-c="'+c+'"]');
+  lab.classList.remove('ok','bad');
+  if(s===null)win=false;
+  else if(full(G.lv.cols[c]).test(s))lab.classList.add('ok');
+  else{lab.classList.add('bad');win=false;}
+ }
+ if(win)winGame();
+}
+
+function winGame(){
+ G.done=true;
+ const ms=Date.now()-G.t0;
+ if(!best[G.i]||ms<best[G.i])best[G.i]=ms;
+ G.inputs.forEach(i=>i.blur());
+ setTimeout(()=>{
+  $('#rStats').innerHTML='<span class="k">해제 시간</span> '+fmt(ms);
+  $('#btnNext').style.display=(G.i+1<LEVELS.length)?'':'none';
+  $('#winOv').classList.add('on');
+ },500);
+}
+
+$('#btnExit').addEventListener('click',()=>{clearInterval(tick);renderMenu();show('menu');});
+$('#btnList').addEventListener('click',()=>{$('#winOv').classList.remove('on');clearInterval(tick);renderMenu();show('menu');});
+$('#btnNext').addEventListener('click',()=>{$('#winOv').classList.remove('on');start(G.i+1);});
+
+renderMenu();
+})();
+</script>
+</body>
+</html>

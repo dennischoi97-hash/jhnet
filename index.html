@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>OPERATION: JH-NET — 작전 본부</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+:root{
+ --amber:#FFB000; --amber-dim:#8a6200; --amber-faint:#3d2c00;
+ --bg:#0a0700; --panel:#120d02; --line:#2a1f06; --red:#ff4040;
+}
+html,body{height:100%;}
+body{
+ background:var(--bg); color:var(--amber);
+ font-family:'IBM Plex Mono',monospace;
+ min-height:100vh; display:flex; flex-direction:column; align-items:center;
+ padding:18px 14px 40px;
+ position:relative; overflow-x:hidden;
+}
+body::before{
+ content:''; position:fixed; inset:0; pointer-events:none; z-index:50;
+ background:repeating-linear-gradient(0deg, rgba(0,0,0,.18) 0 1px, transparent 1px 3px);
+}
+body::after{
+ content:''; position:fixed; inset:0; pointer-events:none; z-index:51;
+ background:radial-gradient(ellipse at center, transparent 55%, rgba(0,0,0,.5) 100%);
+}
+.wrap{width:100%; max-width:560px; position:relative; z-index:1;}
+
+/* boot */
+#boot{white-space:pre-wrap; font-size:12px; line-height:1.7; color:var(--amber); min-height:120px; margin-bottom:8px;}
+#boot .ok{color:#7fff7f;}
+.cursor{display:inline-block; width:8px; height:14px; background:var(--amber); animation:blink 1s steps(1) infinite; vertical-align:-2px;}
+@keyframes blink{50%{opacity:0;}}
+
+/* header */
+header{margin:10px 0 22px; opacity:0; transition:opacity .6s;}
+header.show{opacity:1;}
+.htitle{font-size:20px; font-weight:700; letter-spacing:2px; text-shadow:0 0 12px rgba(255,176,0,.5);}
+.hsub{font-size:11px; color:var(--amber-dim); margin-top:6px; line-height:1.6;}
+.hline{height:1px; background:linear-gradient(90deg, var(--amber), transparent); margin-top:12px;}
+
+/* module cards */
+#modules{display:flex; flex-direction:column; gap:12px; opacity:0; transition:opacity .6s;}
+#modules.show{opacity:1;}
+a.mod{
+ display:block; text-decoration:none; color:var(--amber);
+ border:1px solid var(--line); background:var(--panel);
+ padding:14px 16px; position:relative;
+ transition:border-color .15s, background .15s;
+}
+a.mod:active{background:#1a1304; border-color:var(--amber-dim);}
+a.mod::before{
+ content:''; position:absolute; left:0; top:0; bottom:0; width:3px;
+ background:var(--amber-faint); transition:background .15s;
+}
+a.mod:active::before{background:var(--amber);}
+.mnum{font-size:10px; color:var(--amber-dim); letter-spacing:1.5px;}
+.mname{font-size:15px; font-weight:700; margin:3px 0 2px; letter-spacing:1px;}
+.mgenre{font-size:10px; color:var(--amber-dim); margin-bottom:6px;}
+.mdesc{font-size:11.5px; color:#c89318; line-height:1.55;}
+.mtag{
+ position:absolute; right:12px; top:12px; font-size:9px;
+ border:1px solid var(--amber-dim); color:var(--amber-dim);
+ padding:2px 6px; letter-spacing:1px;
+}
+
+footer{
+ margin-top:26px; font-size:10px; color:var(--amber-dim); line-height:1.7;
+ opacity:0; transition:opacity .6s;
+}
+footer.show{opacity:1;}
+footer .warn{color:var(--red);}
+@media (min-width:480px){
+ .htitle{font-size:24px;}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div id="boot"></div>
+
+<header id="hdr">
+ <div class="htitle">OPERATION: JH-NET</div>
+ <div class="hsub">대상 서버: JH-NET · 권한: 침투 요원 1급<br>임무: 7개 서브시스템을 순차 공략하고 메인프레임을 장악하라</div>
+ <div class="hline"></div>
+</header>
+
+<div id="modules">
+ <a class="mod" href="breach-protocol.html">
+  <div class="mnum">MODULE 01</div>
+  <div class="mname">침투 프로토콜</div>
+  <div class="mgenre">코드 추리 — 숫자야구</div>
+  <div class="mdesc">접속 코드를 추리해 인증 게이트를 돌파한다. LOCK과 TRACE 신호만이 단서다.</div>
+  <div class="mtag">ENTRY</div>
+ </a>
+ <a class="mod" href="bitmap-recovery.html">
+  <div class="mnum">MODULE 02</div>
+  <div class="mname">비트맵 복원</div>
+  <div class="mgenre">논리 연역 — 노노그램</div>
+  <div class="mdesc">파손된 보안 이미지의 행·열 데이터를 읽고 원본 비트맵을 복원한다.</div>
+  <div class="mtag">RECOVER</div>
+ </a>
+ <a class="mod" href="firewall-loop.html">
+  <div class="mnum">MODULE 03</div>
+  <div class="mname">방화벽 회로</div>
+  <div class="mgenre">논리 연역 — 슬리더링크</div>
+  <div class="mdesc">숫자 단서에 맞춰 단 하나의 닫힌 회로를 구성해 방화벽을 우회한다.</div>
+  <div class="mtag">BYPASS</div>
+ </a>
+ <a class="mod" href="net-rewire.html">
+  <div class="mnum">MODULE 04</div>
+  <div class="mname">회선 재배선</div>
+  <div class="mgenre">공간 논리 — 네트워크 연결</div>
+  <div class="mdesc">뒤엉킨 노드를 회전시켜 중앙 서버에서 전 단말까지 회선을 복구한다.</div>
+  <div class="mtag">REWIRE</div>
+ </a>
+ <a class="mod" href="gate-array.html">
+  <div class="mnum">MODULE 05</div>
+  <div class="mname">게이트 어레이</div>
+  <div class="mgenre">회로 설계 — 논리 게이트</div>
+  <div class="mdesc">빈 슬롯에 게이트를 배치해 보안 회로의 진리표를 완전히 재현한다.</div>
+  <div class="mtag">FORGE</div>
+ </a>
+ <a class="mod" href="regex-matrix.html">
+  <div class="mnum">MODULE 06</div>
+  <div class="mname">패턴 매트릭스</div>
+  <div class="mgenre">패턴 해독 — 정규식 크로스워드</div>
+  <div class="mdesc">행과 열의 정규식을 동시에 만족하는 마스터 키 문자열을 도출한다.</div>
+  <div class="mtag">DECODE</div>
+ </a>
+ <a class="mod" href="blackout.html">
+  <div class="mnum">MODULE 07</div>
+  <div class="mname">전원 차단</div>
+  <div class="mgenre">상태 반전 — 라이츠 아웃</div>
+  <div class="mdesc">연쇄 반전되는 전원 그리드를 전부 소등시켜 JH-NET을 침묵시킨다.</div>
+  <div class="mtag">FINAL</div>
+ </a>
+</div>
+
+<footer id="ftr">
+ ─────────────────────────<br>
+ <span class="warn">※ 주의:</span> 모든 모듈 파일(html 7개)이 이 파일과 같은 폴더에 있어야 진입 가능<br>
+ 각 모듈 상단의 ◂ HQ 로 본부 복귀 · 기록은 세션 단위로 저장
+</footer>
+</div>
+
+<script>
+(function(){
+'use strict';
+const lines=[
+ ['JH-NET 작전 본부 단말 가동...',''],
+ ['보안 채널 협상 중',' [OK]'],
+ ['침투 요원 인증',' [OK]'],
+ ['모듈 7기 적재 완료',' [OK]'],
+];
+const boot=document.getElementById('boot');
+let li=0;
+function typeLine(){
+ if(li>=lines.length){
+  const c=document.createElement('span');c.className='cursor';boot.appendChild(c);
+  setTimeout(()=>{
+   document.getElementById('hdr').classList.add('show');
+   document.getElementById('modules').classList.add('show');
+   document.getElementById('ftr').classList.add('show');
+  },300);
+  return;
+ }
+ const [txt,ok]=lines[li];
+ const div=document.createElement('div');
+ boot.appendChild(div);
+ let ci=0;
+ const t=setInterval(()=>{
+  div.textContent=txt.slice(0,++ci);
+  if(ci>=txt.length){
+   clearInterval(t);
+   if(ok){const s=document.createElement('span');s.className='ok';s.textContent=ok;div.appendChild(s);}
+   li++; setTimeout(typeLine,120);
+  }
+ },14);
+}
+typeLine();
+})();
+</script>
+</body>
+</html>

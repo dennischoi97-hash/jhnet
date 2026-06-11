@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>방화벽 회로 — JH-NET MODULE 03</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0C0A06;--panel:#15110A;--panel2:#1C160C;--amber:#FFB000;--ab:#FFD866;--hot:#FFF3D6;--dim:#8C6D2A;--dm2:#5C4718;--alert:#FF6B4A;--line:rgba(255,176,0,.18);--glow:0 0 7px rgba(255,176,0,.45)}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--amber);font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.5;overflow:hidden;user-select:none}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55))}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:3;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.2) 0 1px,transparent 1px 3px)}
+#app{position:relative;z-index:1;max-width:430px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;border-left:1px solid var(--line);border-right:1px solid var(--line);background:#0D0B07}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.06em;color:var(--dim);flex-shrink:0}
+.hl{color:var(--amber)}
+header a,header button{background:none;border:1px solid var(--line);color:var(--dim);font:inherit;font-size:12px;padding:3px 9px;cursor:pointer;text-decoration:none}
+header a:hover,header button:hover{color:var(--amber);border-color:var(--amber)}
+.glow{text-shadow:var(--glow)}
+.screen{display:none;flex-direction:column;flex:1;min-height:0}
+.screen.on{display:flex}
+.overlay{position:absolute;inset:0;z-index:5;display:none;background:rgba(8,6,3,.88);align-items:center;justify-content:center;padding:24px}
+.overlay.on{display:flex}
+.pnl{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--amber);padding:26px 22px;text-align:center;box-shadow:0 0 26px rgba(255,176,0,.14)}
+.r-head{font-size:24px;font-weight:700;letter-spacing:.06em;color:var(--ab);text-shadow:var(--glow);margin-bottom:4px}
+.r-sub{font-size:12px;color:var(--dim);margin-bottom:16px}
+.r-stats{font-size:13px;line-height:2;margin-bottom:8px}
+.r-stats .k{color:var(--dim)}
+.btns{display:flex;gap:10px;margin-top:14px}
+.btns button{flex:1;font:inherit;font-size:14px;padding:11px 0;cursor:pointer;background:none;border:1px solid var(--line);color:var(--amber)}
+.btns .pri{background:var(--amber);color:var(--bg);border-color:var(--amber);font-weight:700}
+.btns button:hover{border-color:var(--amber)}
+.menu-body{flex:1;overflow-y:auto;padding:24px 20px}
+.eyebrow{font-size:11px;letter-spacing:.28em;color:var(--dim);margin-bottom:8px}
+h1{font-size:26px;font-weight:700;color:var(--ab);line-height:1.2}
+.sub{font-size:12px;color:var(--dim);margin:8px 0 20px;line-height:1.7}
+.lv-list{display:flex;flex-direction:column;gap:10px}
+.lv{text-align:left;background:var(--panel);border:1px solid var(--line);padding:12px 14px;cursor:pointer;font:inherit;color:var(--amber);display:flex;justify-content:space-between;align-items:center}
+.lv:hover{border-color:var(--amber);background:var(--panel2)}
+.lv .nm{font-weight:600}
+.lv .mt{font-size:12px;color:var(--dim)}
+/* board */
+#boardWrap{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:10px}
+#board{display:grid}
+.dot{width:var(--ds);height:var(--ds);display:flex;align-items:center;justify-content:center}
+.dot::after{content:'';width:5px;height:5px;background:var(--dim);border-radius:1px}
+.eh,.ev{background:none;border:none;cursor:pointer;position:relative;padding:0}
+.eh{width:var(--es);height:var(--ds)}
+.ev{width:var(--ds);height:var(--es)}
+.eh::after{content:'';position:absolute;left:0;right:0;top:50%;height:3px;transform:translateY(-50%)}
+.ev::after{content:'';position:absolute;top:0;bottom:0;left:50%;width:3px;transform:translateX(-50%)}
+.eh.on::after,.ev.on::after{background:var(--amber);box-shadow:0 0 6px rgba(255,176,0,.55)}
+.eh.no::before,.ev.no::before{content:'×';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--dm2);font-size:12px}
+.cl{width:var(--es);height:var(--es);display:flex;align-items:center;justify-content:center;font-size:calc(var(--es)*.42);font-weight:600;color:var(--amber)}
+.cl.done{color:var(--dm2)}
+.cl.over{color:var(--alert)}
+#status{flex-shrink:0;border-top:1px solid var(--line);padding:9px 14px;font-size:12px;color:var(--dim);display:flex;justify-content:space-between;align-items:center;gap:10px}
+#status button{background:none;border:1px solid var(--line);color:var(--amber);font:inherit;font-size:12px;padding:4px 12px;cursor:pointer}
+#status button:hover{border-color:var(--amber)}
+#msg{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#msg.warn{color:var(--alert)}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section id="menu" class="screen on">
+    <header>
+      <a href="index.html">◂ HQ</a>
+      <span>MODULE <span class="hl">03</span></span>
+      <span>JH-NET</span>
+    </header>
+    <div class="menu-body">
+      <div class="eyebrow">PERIMETER DEFENSE</div>
+      <h1 class="glow">방화벽 회로</h1>
+      <div class="sub">
+        점과 점 사이에 선을 그어 끊김 없는 하나의 폐쇄 회로를 만든다.<br>
+        숫자는 그 칸을 둘러싼 선의 개수. 숫자가 없는 칸은 자유.<br>
+        탭: 선 → × 표시 → 해제. 회로는 갈라지거나 교차할 수 없다.
+      </div>
+      <div class="lv-list" id="lvList"></div>
+    </div>
+  </section>
+
+  <section id="game" class="screen">
+    <header>
+      <button id="btnExit">◂ 목록</button>
+      <span id="hudName" class="hl"></span>
+      <span id="hudTime">00:00</span>
+    </header>
+    <div id="boardWrap"><div id="board"></div></div>
+    <div id="status">
+      <span id="msg">회로를 연결하라</span>
+      <button id="btnCheck">진단</button>
+      <button id="btnClear">초기화</button>
+    </div>
+  </section>
+
+  <div class="overlay" id="winOv">
+    <div class="pnl">
+      <div class="r-head">SEALED</div>
+      <div class="r-sub">방화벽 회로 폐쇄 완료</div>
+      <div class="r-stats" id="rStats"></div>
+      <div class="btns">
+        <button id="btnList">목록</button>
+        <button id="btnNext" class="pri">새 회로</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+(function(){
+'use strict';
+const DIFFS=[
+ {name:'소형 회로',n:4,reveal:.8},
+ {name:'표준 회로',n:5,reveal:.66},
+ {name:'대형 회로',n:6,reveal:.56},
+];
+const $=s=>document.querySelector(s);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
+const fmt=ms=>{const s=Math.floor(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$('#'+id).classList.add('on');}
+
+/*GEN-START*/
+function genRegion(n){
+ const inR=Array.from({length:n},()=>Array(n).fill(false));
+ const sr=Math.floor(Math.random()*n),sc=Math.floor(Math.random()*n);
+ inR[sr][sc]=true;let size=1;
+ const target=Math.max(3,Math.floor(n*n*(0.32+Math.random()*0.2)));
+ const inb=(r,c)=>r>=0&&r<n&&c>=0&&c<n;
+ function diagOk(r,c){
+  const dd=[[-1,-1],[-1,1],[1,-1],[1,1]];
+  for(const[dr,dc]of dd){
+   const rr=r+dr,cc=c+dc;
+   if(inb(rr,cc)&&inR[rr][cc]){
+    const a=inb(r+dr,c)&&inR[r+dr][c];
+    const b=inb(r,c+dc)&&inR[r][c+dc];
+    if(!a&&!b)return false;
+   }
+  }
+  return true;
+ }
+ function holeOk(){
+  // flood complement from outside (padded)
+  const seen=Array.from({length:n+2},()=>Array(n+2).fill(false));
+  const q=[[0,0]];seen[0][0]=true;
+  const reg=(r,c)=>r>=1&&r<=n&&c>=1&&c<=n&&inR[r-1][c-1];
+  while(q.length){
+   const[r,c]=q.pop();
+   for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]]){
+    const rr=r+dr,cc=c+dc;
+    if(rr<0||rr>n+1||cc<0||cc>n+1)continue;
+    if(seen[rr][cc]||reg(rr,cc))continue;
+    seen[rr][cc]=true;q.push([rr,cc]);
+   }
+  }
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)
+   if(!inR[r][c]&&!seen[r+1][c+1])return false;
+  return true;
+ }
+ let tries=0;
+ while(size<target&&tries<600){
+  tries++;
+  const cand=[];
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+   if(inR[r][c])continue;
+   if([[1,0],[-1,0],[0,1],[0,-1]].some(([dr,dc])=>inb(r+dr,c+dc)&&inR[r+dr][c+dc]))cand.push([r,c]);
+  }
+  if(!cand.length)break;
+  const[r,c]=cand[Math.floor(Math.random()*cand.length)];
+  if(!diagOk(r,c))continue;
+  inR[r][c]=true;
+  if(!holeOk()){inR[r][c]=false;continue;}
+  size++;
+ }
+ return inR;
+}
+function boundaryEdges(inR,n){
+ const E=new Set();
+ const reg=(r,c)=>r>=0&&r<n&&c>=0&&c<n&&inR[r][c];
+ for(let r=0;r<=n;r++)for(let c=0;c<n;c++)
+  if(reg(r-1,c)!==reg(r,c))E.add('h:'+r+':'+c);
+ for(let r=0;r<n;r++)for(let c=0;c<=n;c++)
+  if(reg(r,c-1)!==reg(r,c))E.add('v:'+r+':'+c);
+ return E;
+}
+function edgeVerts(id){
+ const[t,r,c]=id.split(':').map((v,i)=>i?Number(v):v);
+ return t==='h'?[[r,c],[r,c+1]]:[[r,c],[r+1,c]];
+}
+function isSingleLoop(E){
+ if(!E.size)return false;
+ const deg={};
+ for(const id of E)for(const[r,c]of edgeVerts(id)){
+  const k=r+','+c;deg[k]=(deg[k]||0)+1;
+ }
+ for(const k in deg)if(deg[k]!==2)return false;
+ // connectivity over edges via shared vertices
+ const v2e={};
+ for(const id of E)for(const[r,c]of edgeVerts(id)){
+  const k=r+','+c;(v2e[k]=v2e[k]||[]).push(id);
+ }
+ const seen=new Set();const start=E.values().next().value;
+ const q=[start];seen.add(start);
+ while(q.length){
+  const id=q.pop();
+  for(const[r,c]of edgeVerts(id))for(const nb of v2e[r+','+c])
+   if(!seen.has(nb)){seen.add(nb);q.push(nb);}
+ }
+ return seen.size===E.size;
+}
+function genPuzzle(n,reveal){
+ for(let a=0;a<80;a++){
+  const inR=genRegion(n);
+  const E=boundaryEdges(inR,n);
+  if(!isSingleLoop(E))continue;
+  const clues=Array.from({length:n},()=>Array(n).fill(null));
+  const cells=[];
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++){
+   let k=0;
+   if(E.has('h:'+r+':'+c))k++;
+   if(E.has('h:'+(r+1)+':'+c))k++;
+   if(E.has('v:'+r+':'+c))k++;
+   if(E.has('v:'+r+':'+(c+1)))k++;
+   clues[r][c]=k;cells.push([r,c]);
+  }
+  // hide some clues
+  for(let i=cells.length-1;i>0;i--){
+   const j=Math.floor(Math.random()*(i+1));
+   [cells[i],cells[j]]=[cells[j],cells[i]];
+  }
+  const hideN=Math.round(cells.length*(1-reveal));
+  for(let i=0;i<hideN;i++)clues[cells[i][0]][cells[i][1]]=null;
+  return {clues,solution:E};
+ }
+ return null;
+}
+/*GEN-END*/
+
+let G=null,tick=null;
+
+function renderMenu(){
+ const list=$('#lvList');list.innerHTML='';
+ DIFFS.forEach((d,i)=>{
+  const b=el('button','lv');
+  const left=el('div');
+  left.appendChild(el('div','nm',d.name));
+  left.appendChild(el('div','mt',d.n+'×'+d.n+' 격자'));
+  b.appendChild(left);
+  b.addEventListener('click',()=>start(i));
+  list.appendChild(b);
+ });
+}
+
+function start(i){
+ const d=DIFFS[i];
+ const p=genPuzzle(d.n,d.reveal);
+ if(!p){msg('회로 생성 실패 — 다시 시도하라',true);return;}
+ G={i,n:d.n,clues:p.clues,st:{},t0:Date.now(),done:false};
+ $('#hudName').textContent=d.name;
+ buildBoard();
+ clearInterval(tick);
+ tick=setInterval(()=>{if(G&&!G.done)$('#hudTime').textContent=fmt(Date.now()-G.t0);},500);
+ $('#hudTime').textContent='00:00';
+ msg('회로를 연결하라');
+ show('game');
+}
+
+function buildBoard(){
+ const n=G.n,b=$('#board');b.innerHTML='';
+ const es=n>=6?44:n>=5?52:60,ds=16;
+ b.style.setProperty('--es',es+'px');
+ b.style.setProperty('--ds',ds+'px');
+ let cols='';
+ for(let c=0;c<=2*n;c++)cols+=(c%2?es:ds)+'px ';
+ b.style.gridTemplateColumns=cols.trim();
+ for(let r=0;r<=2*n;r++)for(let c=0;c<=2*n;c++){
+  if(r%2===0&&c%2===0)b.appendChild(el('div','dot'));
+  else if(r%2===0){
+   const id='h:'+(r/2)+':'+((c-1)/2);
+   b.appendChild(mkEdge(id,'eh'));
+  }else if(c%2===0){
+   const id='v:'+((r-1)/2)+':'+(c/2);
+   b.appendChild(mkEdge(id,'ev'));
+  }else{
+   const cr=(r-1)/2,cc=(c-1)/2;
+   const v=G.clues[cr][cc];
+   const d=el('div','cl',v===null?'':String(v));
+   d.dataset.r=cr;d.dataset.c=cc;
+   b.appendChild(d);
+  }
+ }
+}
+function mkEdge(id,cls){
+ const e=el('button',cls);
+ e.dataset.id=id;
+ e.addEventListener('click',()=>{
+  if(G.done)return;
+  G.st[id]=((G.st[id]||0)+1)%3;
+  e.classList.toggle('on',G.st[id]===1);
+  e.classList.toggle('no',G.st[id]===2);
+  refreshClues();
+  if(validate(true)==='ok')win();
+ });
+ return e;
+}
+
+function cellEdges(r,c){return['h:'+r+':'+c,'h:'+(r+1)+':'+c,'v:'+r+':'+c,'v:'+r+':'+(c+1)];}
+function lineCount(r,c){return cellEdges(r,c).reduce((a,id)=>a+(G.st[id]===1?1:0),0);}
+
+function refreshClues(){
+ document.querySelectorAll('.cl').forEach(d=>{
+  if(!d.textContent)return;
+  const k=lineCount(+d.dataset.r,+d.dataset.c),v=+d.textContent;
+  d.classList.toggle('done',k===v);
+  d.classList.toggle('over',k>v);
+ });
+}
+
+function validate(silent){
+ const lines=Object.keys(G.st).filter(id=>G.st[id]===1);
+ if(!lines.length){if(!silent)msg('선이 하나도 없다',true);return 'empty';}
+ for(let r=0;r<G.n;r++)for(let c=0;c<G.n;c++){
+  const v=G.clues[r][c];
+  if(v!==null&&lineCount(r,c)!==v){
+   if(!silent)msg('('+(r+1)+'행 '+(c+1)+'열) 단서 불일치',true);
+   return 'clue';
+  }
+ }
+ const deg={};
+ for(const id of lines)for(const[r,c]of edgeVerts(id)){
+  const k=r+','+c;deg[k]=(deg[k]||0)+1;
+ }
+ for(const k in deg)if(deg[k]!==2){
+  if(!silent)msg('회로가 끊겼거나 갈라져 있다',true);
+  return 'deg';
+ }
+ const set=new Set(lines);
+ if(!isSingleLoop(set)){
+  if(!silent)msg('회로가 여러 개로 나뉘어 있다',true);
+  return 'multi';
+ }
+ if(!silent)msg('이상 없음');
+ return 'ok';
+}
+
+function msg(t,warn){const m=$('#msg');m.textContent='» '+t;m.classList.toggle('warn',!!warn);}
+
+function win(){
+ G.done=true;
+ const ms=Date.now()-G.t0;
+ setTimeout(()=>{
+  $('#rStats').innerHTML='<span class="k">폐쇄 시간</span> '+fmt(ms);
+  $('#winOv').classList.add('on');
+ },500);
+}
+
+$('#btnCheck').addEventListener('click',()=>{if(G&&!G.done){const r=validate(false);if(r==='ok')win();}});
+$('#btnClear').addEventListener('click',()=>{
+ if(!G||G.done)return;
+ G.st={};
+ document.querySelectorAll('.eh,.ev').forEach(e=>e.classList.remove('on','no'));
+ refreshClues();msg('초기화 완료');
+});
+$('#btnExit').addEventListener('click',()=>{clearInterval(tick);renderMenu();show('menu');});
+$('#btnList').addEventListener('click',()=>{$('#winOv').classList.remove('on');clearInterval(tick);renderMenu();show('menu');});
+$('#btnNext').addEventListener('click',()=>{$('#winOv').classList.remove('on');start(G.i);});
+
+renderMenu();
+})();
+</script>
+</body>
+</html>

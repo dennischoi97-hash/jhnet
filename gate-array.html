@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>게이트 어레이 — JH-NET MODULE 05</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0C0A06;--panel:#15110A;--panel2:#1C160C;--amber:#FFB000;--ab:#FFD866;--hot:#FFF3D6;--dim:#8C6D2A;--dm2:#5C4718;--alert:#FF6B4A;--line:rgba(255,176,0,.18);--glow:0 0 7px rgba(255,176,0,.45)}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{background:var(--bg);color:var(--amber);font-family:'IBM Plex Mono',ui-monospace,Menlo,Consolas,monospace;font-size:15px;line-height:1.5;overflow:hidden;user-select:none}
+body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:2;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.55))}
+body::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:3;background:repeating-linear-gradient(to bottom,rgba(0,0,0,.2) 0 1px,transparent 1px 3px)}
+#app{position:relative;z-index:1;max-width:430px;height:100dvh;margin:0 auto;display:flex;flex-direction:column;border-left:1px solid var(--line);border-right:1px solid var(--line);background:#0D0B07}
+header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line);font-size:12px;letter-spacing:.06em;color:var(--dim);flex-shrink:0}
+.hl{color:var(--amber)}
+header a,header button{background:none;border:1px solid var(--line);color:var(--dim);font:inherit;font-size:12px;padding:3px 9px;cursor:pointer;text-decoration:none}
+header a:hover,header button:hover{color:var(--amber);border-color:var(--amber)}
+.glow{text-shadow:var(--glow)}
+.screen{display:none;flex-direction:column;flex:1;min-height:0}
+.screen.on{display:flex}
+.overlay{position:absolute;inset:0;z-index:5;display:none;background:rgba(8,6,3,.88);align-items:center;justify-content:center;padding:24px}
+.overlay.on{display:flex}
+.pnl{width:100%;max-width:340px;background:var(--panel);border:1px solid var(--amber);padding:26px 22px;text-align:center;box-shadow:0 0 26px rgba(255,176,0,.14)}
+.r-head{font-size:24px;font-weight:700;letter-spacing:.06em;color:var(--ab);text-shadow:var(--glow);margin-bottom:4px}
+.r-sub{font-size:12px;color:var(--dim);margin-bottom:16px}
+.btns{display:flex;gap:10px;margin-top:14px}
+.btns button{flex:1;font:inherit;font-size:14px;padding:11px 0;cursor:pointer;background:none;border:1px solid var(--line);color:var(--amber)}
+.btns .pri{background:var(--amber);color:var(--bg);border-color:var(--amber);font-weight:700}
+.btns button:hover{border-color:var(--amber)}
+.menu-body{flex:1;overflow-y:auto;padding:24px 20px}
+.eyebrow{font-size:11px;letter-spacing:.28em;color:var(--dim);margin-bottom:8px}
+h1{font-size:26px;font-weight:700;color:var(--ab);line-height:1.2}
+.sub{font-size:12px;color:var(--dim);margin:8px 0 20px;line-height:1.7}
+.lv-list{display:flex;flex-direction:column;gap:10px}
+.lv{text-align:left;background:var(--panel);border:1px solid var(--line);padding:12px 14px;cursor:pointer;font:inherit;color:var(--amber);display:flex;justify-content:space-between;align-items:center}
+.lv:hover{border-color:var(--amber);background:var(--panel2)}
+.lv .nm{font-weight:600}
+.lv .mt{font-size:12px;color:var(--dim)}
+.lv .ok{color:var(--ab)}
+/* game */
+#gameBody{flex:1;min-height:0;overflow-y:auto;padding:12px 14px}
+#circuit{width:100%;border:1px solid var(--line);background:var(--panel);margin-bottom:12px}
+#circuit svg{width:100%;display:block}
+.wire{stroke:var(--dim);stroke-width:2;fill:none}
+.gnode rect{fill:var(--panel2);stroke:var(--dim);stroke-width:1.5}
+.gnode.slot rect{stroke:var(--amber);stroke-dasharray:5 3;cursor:pointer}
+.gnode text{fill:var(--amber);font-family:inherit;font-size:14px;font-weight:600;text-anchor:middle;dominant-baseline:central}
+.gnode.slot text{fill:var(--ab)}
+.gin circle{fill:none;stroke:var(--dim);stroke-width:1.5}
+.gin text{fill:var(--amber);font-size:14px;font-weight:700;text-anchor:middle;dominant-baseline:central}
+.gout text{fill:var(--ab);font-size:13px;font-weight:700;text-anchor:start;dominant-baseline:central}
+#tip{font-size:11px;color:var(--dm2);margin-bottom:10px;text-align:center}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border:1px solid var(--line);padding:5px 4px;text-align:center}
+th{color:var(--dim);font-weight:500;font-size:11px;letter-spacing:.06em}
+td.ok{color:var(--ab)}
+td.bad{color:var(--alert)}
+tr.match td{opacity:.55}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <section id="menu" class="screen on">
+    <header>
+      <a href="index.html">◂ HQ</a>
+      <span>MODULE <span class="hl">05</span></span>
+      <span>JH-NET</span>
+    </header>
+    <div class="menu-body">
+      <div class="eyebrow">CIRCUIT FORGERY</div>
+      <h1 class="glow">게이트 어레이</h1>
+      <div class="sub">
+        제어 회로의 게이트가 비어 있다.<br>
+        점선 슬롯을 탭해 게이트를 교체하고,<br>
+        출력(OUT)이 목표 진리표와 모든 행에서 일치하면 위조 완료.
+      </div>
+      <div class="lv-list" id="lvList"></div>
+    </div>
+  </section>
+
+  <section id="game" class="screen">
+    <header>
+      <button id="btnExit">◂ 목록</button>
+      <span id="hudName" class="hl"></span>
+      <span id="hudOk"></span>
+    </header>
+    <div id="gameBody">
+      <div id="circuit"></div>
+      <div id="tip">점선 슬롯을 탭하면 게이트가 교체된다</div>
+      <table id="tbl"></table>
+    </div>
+  </section>
+
+  <div class="overlay" id="winOv">
+    <div class="pnl">
+      <div class="r-head">FORGED</div>
+      <div class="r-sub" id="rSub"></div>
+      <div class="btns">
+        <button id="btnList">목록</button>
+        <button id="btnNext" class="pri">다음 회로</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+<script>
+(function(){
+'use strict';
+const FN={
+ AND:(a,b)=>a&b, OR:(a,b)=>a|b, XOR:(a,b)=>a^b,
+ NAND:(a,b)=>1-(a&b), NOR:(a,b)=>1-(a|b), NOT:a=>1-a
+};
+const ALL5=['AND','OR','XOR','NAND','NOR'];
+const LEVELS=[
+ {name:'기초 결선',inputs:['A','B'],
+  nodes:[{id:'g1',slot:['AND','OR','XOR'],in:['A','B']}],
+  out:'g1',target:(a,b)=>a&b},
+ {name:'배타 신호',inputs:['A','B'],
+  nodes:[{id:'g1',slot:['AND','OR','XOR'],in:['A','B']}],
+  out:'g1',target:(a,b)=>a^b},
+ {name:'반전 결합',inputs:['A','B'],
+  nodes:[{id:'n1',gate:'NOT',in:['A']},
+         {id:'g1',slot:['AND','OR','XOR'],in:['n1','B']}],
+  out:'g1',target:(a,b)=>(1-a)&b},
+ {name:'이중 결선',inputs:['A','B','C'],
+  nodes:[{id:'g1',slot:['AND','OR','XOR'],in:['A','B']},
+         {id:'g2',slot:['AND','OR','XOR'],in:['g1','C']}],
+  out:'g2',target:(a,b,c)=>(a^b)|c},
+ {name:'승인 조건',inputs:['A','B','C'],
+  nodes:[{id:'g1',slot:['AND','OR','XOR'],in:['A','B']},
+         {id:'g2',slot:['AND','OR','XOR'],in:['g1','C']}],
+  out:'g2',target:(a,b,c)=>(a|b)&c},
+ {name:'낸드 변환',inputs:['A','B'],
+  nodes:[{id:'g1',slot:['NAND','AND','OR'],in:['A','B']},
+         {id:'g2',slot:['NAND','AND','OR'],in:['A','g1']},
+         {id:'g3',slot:['NAND','AND','OR'],in:['B','g1']},
+         {id:'g4',slot:['NAND','AND','OR'],in:['g2','g3']}],
+  out:'g4',target:(a,b)=>a^b},
+ {name:'블랙박스',inputs:['A','B','C'],
+  nodes:[{id:'g1',slot:ALL5,in:['A','B']},
+         {id:'g2',slot:ALL5,in:['B','C']},
+         {id:'g3',slot:ALL5,in:['g1','g2']}],
+  out:'g3',target:(a,b,c)=>(a^b)&(1-(b&c))},
+ {name:'패리티 검사기',inputs:['A','B','C'],
+  nodes:[{id:'g1',slot:ALL5,in:['A','B']},
+         {id:'g2',slot:ALL5,in:['g1','C']}],
+  out:'g2',target:(a,b,c)=>a^b^c},
+];
+const cleared=Array(LEVELS.length).fill(false);
+const $=s=>document.querySelector(s);
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e;};
+function show(id){document.querySelectorAll('.screen').forEach(s=>s.classList.remove('on'));$('#'+id).classList.add('on');}
+
+let G=null;
+
+function renderMenu(){
+ const list=$('#lvList');list.innerHTML='';
+ LEVELS.forEach((lv,i)=>{
+  const b=el('button','lv');
+  const left=el('div');
+  left.appendChild(el('div','nm','회로 '+String(i+1).padStart(2,'0')+' — '+lv.name));
+  left.appendChild(el('div','mt',lv.inputs.length+'입력 / 슬롯 '+lv.nodes.filter(n=>n.slot).length+'개'));
+  b.appendChild(left);
+  b.appendChild(el('div',cleared[i]?'ok':'mt',cleared[i]?'완료':'미해결'));
+  b.addEventListener('click',()=>start(i));
+  list.appendChild(b);
+ });
+}
+
+function evalCircuit(lv,sel,vals){
+ const v={};
+ lv.inputs.forEach((nm,i)=>v[nm]=vals[i]);
+ for(const nd of lv.nodes){
+  const g=nd.slot?sel[nd.id]:nd.gate;
+  const ins=nd.in.map(k=>v[k]);
+  v[nd.id]=g==='NOT'?FN.NOT(ins[0]):FN[g](ins[0],ins[1]);
+ }
+ return v[lv.out];
+}
+
+function start(i){
+ const lv=LEVELS[i];
+ const sel={};
+ lv.nodes.forEach(n=>{if(n.slot)sel[n.id]=n.slot[0];});
+ G={i,lv,sel,done:false};
+ // avoid starting in solved state
+ if(allMatch()){
+  const first=lv.nodes.find(n=>n.slot);
+  sel[first.id]=first.slot[1%first.slot.length];
+ }
+ $('#hudName').textContent='회로 '+String(i+1).padStart(2,'0');
+ drawCircuit();
+ drawTable();
+ show('game');
+}
+
+function rowsOf(lv){
+ const k=lv.inputs.length,out=[];
+ for(let m=0;m<(1<<k);m++){
+  const vals=[];
+  for(let b=k-1;b>=0;b--)vals.push((m>>b)&1);
+  out.push(vals);
+ }
+ return out;
+}
+function allMatch(){
+ return rowsOf(G.lv).every(vals=>
+  evalCircuit(G.lv,G.sel,vals)===G.lv.target(...vals));
+}
+
+function layout(lv){
+ const depth={};
+ lv.inputs.forEach(n=>depth[n]=0);
+ lv.nodes.forEach(nd=>{
+  depth[nd.id]=1+Math.max(...nd.in.map(k=>depth[k]));
+ });
+ const maxD=Math.max(...Object.values(depth));
+ const cols={};
+ Object.keys(depth).forEach(id=>{(cols[depth[id]]=cols[depth[id]]||[]).push(id);});
+ const W=400,H=230,pos={};
+ for(let d=0;d<=maxD;d++){
+  const ids=cols[d]||[];
+  const x=46+d*( (W-130)/Math.max(1,maxD) );
+  ids.forEach((id,j)=>{
+   pos[id]=[x,H*(j+1)/(ids.length+1)];
+  });
+ }
+ return {pos,W,H,maxD};
+}
+
+function drawCircuit(){
+ const lv=G.lv;
+ const {pos,W,H}=layout(lv);
+ let s='<svg viewBox="0 0 '+W+' '+H+'">';
+ // wires
+ for(const nd of lv.nodes){
+  const[x2,y2]=pos[nd.id];
+  nd.in.forEach((k,j)=>{
+   const[x1,y1]=pos[k];
+   const off=nd.in.length===2?(j===0?-7:7):0;
+   s+='<path class="wire" d="M'+(x1+26)+' '+y1+' C '+((x1+x2)/2)+' '+y1+', '+((x1+x2)/2)+' '+(y2+off)+', '+(x2-30)+' '+(y2+off)+'"/>';
+  });
+ }
+ // output wire + label
+ const[ox,oy]=pos[lv.out];
+ s+='<path class="wire" d="M'+(ox+30)+' '+oy+' L '+(ox+52)+' '+oy+'"/>';
+ s+='<g class="gout"><text x="'+(ox+56)+'" y="'+oy+'">OUT</text></g>';
+ // input nodes
+ lv.inputs.forEach(nm=>{
+  const[x,y]=pos[nm];
+  s+='<g class="gin"><circle cx="'+x+'" cy="'+y+'" r="15"/><text x="'+x+'" y="'+y+'">'+nm+'</text></g>';
+ });
+ // gate nodes
+ for(const nd of lv.nodes){
+  const[x,y]=pos[nd.id];
+  const label=nd.slot?G.sel[nd.id]:nd.gate;
+  s+='<g class="gnode'+(nd.slot?' slot':'')+'" data-id="'+nd.id+'">'+
+     '<rect x="'+(x-30)+'" y="'+(y-17)+'" width="60" height="34" rx="3"/>'+
+     '<text x="'+x+'" y="'+y+'">'+label+'</text></g>';
+ }
+ s+='</svg>';
+ $('#circuit').innerHTML=s;
+ document.querySelectorAll('.gnode.slot').forEach(g=>{
+  g.addEventListener('click',()=>{
+   if(G.done)return;
+   const nd=lv.nodes.find(n=>n.id===g.dataset.id);
+   const cur=nd.slot.indexOf(G.sel[nd.id]);
+   G.sel[nd.id]=nd.slot[(cur+1)%nd.slot.length];
+   drawCircuit();drawTable();
+   if(allMatch())win();
+  });
+ });
+}
+
+function drawTable(){
+ const lv=G.lv,t=$('#tbl');
+ let h='<tr>'+lv.inputs.map(n=>'<th>'+n+'</th>').join('')+'<th>OUT</th><th>목표</th><th></th></tr>';
+ let okN=0;
+ const rows=rowsOf(lv);
+ rows.forEach(vals=>{
+  const o=evalCircuit(lv,G.sel,vals),tg=lv.target(...vals);
+  const m=o===tg;if(m)okN++;
+  h+='<tr'+(m?' class="match"':'')+'>'+vals.map(v=>'<td>'+v+'</td>').join('')+
+     '<td>'+o+'</td><td>'+tg+'</td><td class="'+(m?'ok':'bad')+'">'+(m?'✓':'✗')+'</td></tr>';
+ });
+ t.innerHTML=h;
+ $('#hudOk').textContent=okN+'/'+rows.length;
+}
+
+function win(){
+ G.done=true;
+ cleared[G.i]=true;
+ setTimeout(()=>{
+  $('#rSub').textContent=G.lv.name+' — 회로 위조 성공';
+  $('#btnNext').style.display=(G.i+1<LEVELS.length)?'':'none';
+  $('#winOv').classList.add('on');
+ },500);
+}
+
+$('#btnExit').addEventListener('click',()=>{renderMenu();show('menu');});
+$('#btnList').addEventListener('click',()=>{$('#winOv').classList.remove('on');renderMenu();show('menu');});
+$('#btnNext').addEventListener('click',()=>{$('#winOv').classList.remove('on');start(G.i+1);});
+
+renderMenu();
+})();
+</script>
+</body>
+</html>
